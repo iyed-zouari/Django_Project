@@ -1,0 +1,20 @@
+from rest_framework import viewsets
+from config.api import user_entreprise
+from config.permissions import IsOwnerEntrepriseOrAdmin
+from VehiculeApp.models import Vehicule
+from VehiculeApp.serializers import VehiculeSerializer
+
+
+class VehiculeViewSet(viewsets.ModelViewSet):
+    queryset = Vehicule.objects.all().order_by('-created_at')
+    serializer_class = VehiculeSerializer
+    owner_field = 'entreprise'
+
+    def get_permissions(self):
+        permissions = super().get_permissions()
+        if self.action in ('update', 'partial_update', 'destroy'):
+            permissions.append(IsOwnerEntrepriseOrAdmin())
+        return permissions
+
+    def perform_create(self, serializer):
+        serializer.save(entreprise=user_entreprise(self.request.user, 'transporteur'))
